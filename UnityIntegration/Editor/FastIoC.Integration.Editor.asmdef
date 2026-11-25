@@ -5,7 +5,8 @@
         "FastIoC.Integration",
         "FastIoC",
         "FastIoC.Core",
-        "FastIoC.Editor"
+        "FastIoC.Editor",
+        "ToolsCore"
     ],
     "includePlatforms": [
         "Editor"

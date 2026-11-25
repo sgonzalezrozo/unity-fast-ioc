@@ -6,7 +6,8 @@
         "Unity.Addressables",
         "Unity.ResourceManager",
         "FastIoC",
-        "FastIoC.Core"
+        "FastIoC.Core",
+        "ToolsCore"
     ],
     "includePlatforms": [
         "Editor"
