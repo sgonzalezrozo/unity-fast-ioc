@@ -4,6 +4,12 @@ All notable changes to this package are documented in this file.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-15
+
+### Added
+
+- `FastIoCEditorSetup.SetupProjectNonInteractive(regenerate)`: the whole **Tools > FastIoC > Setup** without dialogs, for batch mode and tools that set up a project. It sets the `FAST_IoC` define, creates or repairs `ProjectContext.prefab` (ProjectContext, SceneInjector and the inactive `Hosted` child) and generates code, and returns what it created or changed. The menu runs it after its regenerate question, as before.
+
 ## [0.11.6] - 2026-11-25
 
 ### Changed
