@@ -73,27 +73,20 @@ namespace FastIoC.UnityIntegration.Editor
         [MenuItem("Tools/FastIoC/Setup", priority = 1)]
         public static void SetupProject()
         {
-            EnsureEditorProviderInitialized();
-            FastIoC.Editor.FastIoCSymbolEnabler.EnsureFastIoCSymbolEnabled();
-            bool hasGeneratedCode = Directory.Exists("Assets/FastIoC/Generated");
-
-            if (hasGeneratedCode)
+            bool regenerate = true;
+            if (Directory.Exists("Assets/FastIoC/Generated"))
             {
-                bool overwrite = EditorUtility.DisplayDialog(
+                regenerate = EditorUtility.DisplayDialog(
                     "FastIoC Setup",
                     "FastIoC has already been set up.\n\nDo you want to regenerate the code?",
                     "Regenerate",
                     "Cancel");
 
-                if (!overwrite)
+                if (!regenerate)
                     return;
             }
 
-            // Add core components to ProjectContext prefab BEFORE code generation
-            AddCoreComponentsToPrefab();
-
-            // Generate code
-            GenerationCoordinator.GenerateAllRetryingFailedCode();
+            SetupProjectNonInteractive(regenerate);
 
             EditorUtility.DisplayDialog(
                 "FastIoC Setup Complete!",
@@ -108,8 +101,32 @@ namespace FastIoC.UnityIntegration.Editor
                 "3. Regenerate code when bindings change\n" +
                 "4. Use ProjectContext and scene contexts in your scenes",
                 "OK");
+        }
 
+        /// <summary>
+        /// The whole setup without dialogs, for batch mode and tools that set up a project: the FAST_IoC define,
+        /// ProjectContext.prefab (ProjectContext, SceneInjector and the inactive "Hosted" child) and code generation.
+        /// Idempotent: an existing prefab only gets what it misses. Code already generated is regenerated only when
+        /// <paramref name="regenerate"/> is true. Returns what it created or changed.
+        /// </summary>
+        public static List<string> SetupProjectNonInteractive(bool regenerate = false)
+        {
+            var done = new List<string>();
+            EnsureEditorProviderInitialized();
+            FastIoC.Editor.FastIoCSymbolEnabler.EnsureFastIoCSymbolEnabled();
+            bool hadGeneratedCode = Directory.Exists("Assets/FastIoC/Generated");
+
+            // Add core components to ProjectContext prefab BEFORE code generation
+            if (AddCoreComponentsToPrefab())
+                done.Add("ProjectContext prefab");
+
+            if (!hadGeneratedCode || regenerate)
+            {
+                GenerationCoordinator.GenerateAllRetryingFailedCode();
+                done.Add("Code generation");
+            }
             Debug.Log("[FastIoC] Setup complete!");
+            return done;
         }
 
         [MenuItem("Tools/FastIoC/Regenerate Code", priority = 2)]
@@ -141,8 +158,10 @@ namespace FastIoC.UnityIntegration.Editor
             Debug.Log("[FastIoC] Force regeneration complete!");
         }
 
-        private static void AddCoreComponentsToPrefab()
+        // Returns true if it created or changed the prefab.
+        private static bool AddCoreComponentsToPrefab()
         {
+            bool created = false;
             string prefabPath = "Assets/Resources/Tools/FastIoC/ProjectContext.prefab";
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
 
@@ -159,7 +178,7 @@ namespace FastIoC.UnityIntegration.Editor
                 {
                     Debug.LogError("[FastIoC] Could not find FastIoC.API.ProjectContext type. Make sure the FastIoC runtime assembly is compiled.");
                     Object.DestroyImmediate(newGo);
-                    return;
+                    return false;
                 }
 
                 newGo.AddComponent(projectContextType);
@@ -176,8 +195,9 @@ namespace FastIoC.UnityIntegration.Editor
                 if (prefab == null)
                 {
                     Debug.LogError($"[FastIoC] Failed to create ProjectContext prefab at {prefabPath}");
-                    return;
+                    return false;
                 }
+                created = true;
 
                 Debug.Log($"[FastIoC] Created ProjectContext prefab at {prefabPath} with ProjectContext and SceneInjector components.");
             }
@@ -186,7 +206,7 @@ namespace FastIoC.UnityIntegration.Editor
             if (instance == null)
             {
                 Debug.LogError("[FastIoC] Failed to instantiate ProjectContext prefab for modification.");
-                return;
+                return created;
             }
 
             bool modified = false;
@@ -225,6 +245,7 @@ namespace FastIoC.UnityIntegration.Editor
                 Object.DestroyImmediate(instance);
                 AssetDatabase.Refresh();
             }
+            return created || modified;
         }
 
         /// <summary>

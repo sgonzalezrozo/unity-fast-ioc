@@ -169,6 +169,7 @@ Fast IoC discovers classes with `[MonoInstaller]` automatically, so there's no c
 | Command | Use it when |
 |---|---|
 | `Tools/FastIoC/Setup` | Setting up a project for the first time |
+| `FastIoCEditorSetup.SetupProjectNonInteractive(regenerate)` | The same setup from code, without dialogs, for batch mode (`-executeMethod`) and project setup tools. Generated code is regenerated only when `regenerate` is true. Returns what it created or changed |
 | `Tools/FastIoC/Regenerate Code` | Regenerating without waiting for a compile |
 | `Tools/FastIoC/Documentation` | Opening this documentation in the browser |
 | `Assets/FastIoC/New MonoInstaller` | Adding an installer: asks for a class name and writes the script in the selected folder |
