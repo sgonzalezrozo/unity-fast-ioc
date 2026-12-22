@@ -4,6 +4,14 @@ All notable changes to this package are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Batch mode regenerates code like the Editor. Once the project compiles, the change check runs before `-executeMethod` or `-runTests`, and new generated code is compiled in the same run, so tests and methods no longer run against old bindings. Define `FASTIOC_SKIP_BATCH_GENERATION` to keep the previous behavior, where CI generates in its own step.
+
+### Documentation
+
+- When the generated code itself doesn't compile, batch mode can't regenerate, because Unity loads no package code after a failed compile. The code generation guide and `agent-rules.md` say to delete the generated `.cs` files, keeping `GenerationStatus.json`, and run again.
+
 ## [0.12.0] - 2026-12-15
 
 ### Added

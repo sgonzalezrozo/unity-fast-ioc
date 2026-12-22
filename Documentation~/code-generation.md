@@ -65,7 +65,9 @@ Every player build regenerates first. When nothing changed, the build goes on as
 
 ## Run it in CI
 
-Batch mode doesn't regenerate by itself after a compile. Run generation as its own step, then build in a second Unity run, so the build compiles the new code:
+Batch mode regenerates too, once the project compiles. The check runs as soon as the scripts load, before `-executeMethod` or `-runTests`. When the generated code changes, Unity compiles it in the same run, so the method or the tests use the new code. When nothing changed, nothing is written or compiled again.
+
+Define `FASTIOC_SKIP_BATCH_GENERATION` to turn this off. Then run generation as its own step, and build or test in a second Unity run, so that run compiles the new code:
 
 ```bash
 unity -batchmode -quit -projectPath . \
@@ -74,7 +76,7 @@ unity -batchmode -quit -projectPath . \
 
 If the build regenerates code that the previous step didn't write, it stops instead of building with old code, and its message says so: run the build again, which compiles the code the stopped run wrote. A build also stops when the project has installers but no generated code.
 
-Deleting a script the generated code uses doesn't remove the generated code in batch mode, because nothing would regenerate it there: the compile error names what to fix.
+Batch mode can't regenerate when the generated code itself doesn't compile, for example after you delete a script or an assembly it uses. Unity loads no package code after a failed compile, so the run stops on the compile error. Delete the `.cs` files in `Assets/FastIoC/Generated` (keep `GenerationStatus.json`), and the next run regenerates them.
 
 Generation catches its own errors, so Unity can still exit with code `0` after a failed run. Check the status file afterward. A value of `1` means it failed:
 

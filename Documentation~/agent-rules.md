@@ -92,6 +92,8 @@ After changing scripts, wait for Unity to compile, then read `Assets/FastIoC/Gen
 - If `errorReason` says the generated code didn't compile and was removed, `errorDetails` holds the compile errors. Fix their cause in the installers or the bound classes, not in the generated code. Generation won't write the same code again; if the fix doesn't change the generated code, run **Regenerate Code**.
 - `warnings` lists `internal` MonoBehaviour fields whose interface or abstract type has no binding. They stay `null` at runtime, so bind the type unless the code assigns the field itself.
 
+Batch mode regenerates by itself when the project compiles, and compiles the new code in the same run. If the generated code doesn't compile, for example because a type it uses was deleted, delete the `.cs` files in `Assets/FastIoC/Generated` (keep `GenerationStatus.json`) and run again.
+
 To regenerate without a compile, run **Tools > FastIoC > Regenerate Code**, or in batch mode:
 
 ```bash

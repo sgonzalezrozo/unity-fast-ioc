@@ -11,6 +11,7 @@ using FastIoC.Editor.Generation;
 using FastIoC.UnityIntegration.Runtime;
 using FastIoC.UnityIntegration.Runtime.Providers;
 using UnityEditor;
+using UnityEditor.Compilation;
 using UnityEngine;
 
 namespace FastIoC.UnityIntegration.Editor
@@ -19,6 +20,10 @@ namespace FastIoC.UnityIntegration.Editor
     /// Regenerates code after a script compile, when installers, bindings, constructors
     /// or injected fields have changed. These can only change with a recompile, so one
     /// check after each domain reload is enough.
+    ///
+    /// In batch mode the check runs at once, before the run's -executeMethod or tests, and when
+    /// the generated code changes it asks Unity to compile it in the same run. Define
+    /// <c>FASTIOC_SKIP_BATCH_GENERATION</c> to leave batch runs to an explicit generation step.
     /// </summary>
     [InitializeOnLoad]
     public class FastIoCEditorAutoRegen
@@ -41,11 +46,40 @@ namespace FastIoC.UnityIntegration.Editor
                 Debug.Log("[FastIoC] AutoRegen: Provider registry initialized");
             }
 
-            // CI runs generation explicitly, so it can check the result.
             if (Application.isBatchMode)
+            {
+#if !FASTIOC_SKIP_BATCH_GENERATION
+                // No delayCall: a run with -quit or -executeMethod can end before one fires.
+                RegenerateInBatchMode();
+#endif
                 return;
+            }
 
             EditorApplication.delayCall += CheckForChangesAndRegenerate;
+        }
+
+        private static void RegenerateInBatchMode()
+        {
+            string before = GeneratedSourcesFingerprint();
+            CheckForChangesAndRegenerate();
+            if (GeneratedSourcesFingerprint() == before)
+                return;
+
+            // The new code isn't loaded yet: compile it in this run, so tests and methods use it.
+            Debug.Log("[FastIoC] Batch mode: generated code changed - requesting a script compilation.");
+            CompilationPipeline.RequestScriptCompilation();
+        }
+
+        private static string GeneratedSourcesFingerprint()
+        {
+            string folder = FastIoC.Core.FastIoCConstants.GENERATED_PATH;
+            if (!System.IO.Directory.Exists(folder))
+                return "";
+
+            StringBuilder sb = new();
+            foreach (string path in System.IO.Directory.GetFiles(folder, "*.cs", System.IO.SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
+                sb.Append(path).Append('\0').Append(System.IO.File.ReadAllText(path)).Append('\0');
+            return sb.ToString();
         }
 
         /// <summary>Forgets the last generated state, so the next check regenerates.</summary>
